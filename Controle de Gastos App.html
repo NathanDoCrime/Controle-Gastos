@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Gastos</title>
+  <style>
+    body { font-family: Arial; background: #f5fff5; color: #222; margin: 20px; }
+    h1 { text-align: center; color: #2e7d32; }
+    .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); max-width: 400px; margin: 15px auto; }
+    input, select, button { width: 100%; margin: 5px 0; padding: 8px; border-radius: 8px; border: 1px solid #ccc; }
+    button { background: #2e7d32; color: white; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background: #388e3c; }
+    .resumo { margin-top: 15px; }
+    .entrada { color: #1b5e20; }
+    .saida { color: #c62828; }
+    .data { color: #555; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>💰 Controle de Gastos</h1>
+
+  <div class="card">
+    <label>Mês:</label>
+    <select id="mes">
+      <option>Janeiro</option><option>Fevereiro</option><option>Março</option>
+      <option>Abril</option><option>Maio</option><option>Junho</option>
+      <option>Julho</option><option>Agosto</option><option>Setembro</option>
+      <option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+    </select>
+    <label>Ano:</label>
+    <input type="number" id="ano" value="2025" min="2000" max="2100">
+
+    <label>Tipo:</label>
+    <select id="tipo">
+      <option value="entrada">Entrada</option>
+      <option value="saida">Saída</option>
+    </select>
+    <label>Descrição:</label>
+    <input type="text" id="descricao" placeholder="Ex: Supermercado, RU...">
+    <label>Valor (R$):</label>
+    <input type="number" id="valor" step="0.01" placeholder="0,00">
+    <button onclick="adicionar()">Adicionar</button>
+  </div>
+
+  <div class="card resumo" id="resumo">
+    <h3>💸 Resumo de Gastos</h3>
+    <div id="lista"></div>
+    <p class="entrada"><b>Total de Entradas:</b> R$ <span id="totalEntradas">0.00</span></p>
+    <p class="saida"><b>Total de Saídas:</b> R$ <span id="totalSaidas">0.00</span></p>
+    <p><b>Saldo Final:</b> R$ <span id="saldo">0.00</span></p>
+  </div>
+
+  <script>
+    let dados = JSON.parse(localStorage.getItem('gastos_por_mes')) || {};
+
+    function getChaveMes() {
+      const mes = document.getElementById('mes').value;
+      const ano = document.getElementById('ano').value;
+      return mes + '_' + ano;
+    }
+
+    function adicionar() {
+      const tipo = document.getElementById('tipo').value;
+      const descricao = document.getElementById('descricao').value.trim();
+      const valor = parseFloat(document.getElementById('valor').value);
+      if (!descricao || isNaN(valor)) return alert('Preencha todos os campos!');
+
+      const dataAtual = new Date();
+      const dia = String(dataAtual.getDate()).padStart(2, '0');
+      const mes = String(dataAtual.getMonth() + 1).padStart(2, '0');
+      const ano = dataAtual.getFullYear();
+      const dataFormatada = `${dia}/${mes}/${ano}`;
+
+      const chave = getChaveMes();
+      if (!dados[chave]) dados[chave] = [];
+      dados[chave].push({ tipo, descricao, valor, data: dataFormatada });
+      localStorage.setItem('gastos_por_mes', JSON.stringify(dados));
+      document.getElementById('descricao').value = '';
+      document.getElementById('valor').value = '';
+      renderizar();
+    }
+
+    function getIcone(desc) {
+      const lower = desc.toLowerCase();
+      if (lower.includes('super')) return '🛒';
+      if (lower.includes('ru')) return '🍽';
+      if (lower.includes('simp')) return '🎗';
+      if (lower.includes('presente')) return '🎁';
+      if (lower.includes('gas')) return '⛽';
+      if (lower.includes('salário') || lower.includes('pagamento')) return '💵';
+      return '💬';
+    }
+
+    function renderizar() {
+      const chave = getChaveMes();
+      const lista = document.getElementById('lista');
+      lista.innerHTML = '';
+      let entradas = 0, saidas = 0;
+      (dados[chave] || []).forEach(item => {
+        const icone = getIcone(item.descricao);
+        const linha = document.createElement('p');
+        linha.innerHTML = `${icone} ${item.descricao} <span class="data">(${item.data})</span>: R$ ${item.valor.toFixed(2)}`;
+        linha.className = item.tipo === 'entrada' ? 'entrada' : 'saida';
+        lista.appendChild(linha);
+        if (item.tipo === 'entrada') entradas += item.valor; else saidas += item.valor;
+      });
+      document.getElementById('totalEntradas').textContent = entradas.toFixed(2);
+      document.getElementById('totalSaidas').textContent = saidas.toFixed(2);
+      document.getElementById('saldo').textContent = (entradas - saidas).toFixed(2);
+    }
+
+    document.getElementById('mes').addEventListener('change', renderizar);
+    document.getElementById('ano').addEventListener('change', renderizar);
+    renderizar();
+  </script>
+</body>
+</html>
